@@ -1,6 +1,6 @@
 {
-  "ok": false,
+  "ok": true,
   "hasSecret": true,
-  "error": "Spotify erişim anahtarı alınamadı (HTTP 401); çerez geçersiz/süresi dolmuş olabilir ya da Spotify yöntemi değiştirmiş olabilir.",
-  "checkedAt": "2026-11-29T01:00:08.042Z"
+  "error": null,
+  "checkedAt": "2026-11-29T01:06:07.202Z"
 }

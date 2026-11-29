@@ -1,4 +1,7 @@
 {
-  "checkedAt": "2026-11-29T01:06:07.957Z",
-  "problems": {}
+  "checkedAt": "2026-11-29T15:52:46.212Z",
+  "problems": {
+    "pazar-ozeti": "2026-11-29T15:52:44.038Z",
+    "calisma-release-check.yml": "2026-11-29T15:52:45.108Z"
+  }
 }

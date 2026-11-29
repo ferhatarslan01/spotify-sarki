@@ -1,11 +1,9 @@
 {
-  "date": "26.11.2026",
+  "date": "27.11.2026",
   "jumpsAnnounced": [
     "0pYQmBtGKPpzKvJgStaIvO",
-    "70L7gUA8SbuAzbqXA4bMYZ",
-    "3ff93VTp2DBbNnDEsAW8Cm",
-    "6uDFmDF4aB4viI0nKtyIsb",
-    "1RwVkonL4anIGeNZo0OPp1"
+    "52OzBTrMMPnTxOb71BeaOw",
+    "3USULTYXtx9vdFAgG6KfnY"
   ],
   "topTenSeen": [
     "1gd1TicErR4bwjR3CYxyra",
@@ -406,7 +404,7 @@
     "0wwJSut39s3Obzvjti9m8X": 10000000,
     "3KTliAku3po0jQOJMf4kXw": 10000000,
     "6lZzgI22vpRPXGiApMmMRq": 1000000,
-    "2bf5eC12DWkcA6vKBGkjB8": 1000000,
+    "2bf5eC12DWkcA6vKBGkjB8": 5000000,
     "70L7gUA8SbuAzbqXA4bMYZ": 1000000,
     "44ADFg7WZjz2KOutlQh2g0": 1000000,
     "5hYb9RIvqvk8J6mjMNL4pc": 50000000,
@@ -457,7 +455,8 @@
     "4hp5cdenRNqvC6dgFUPOw6": 1000000,
     "4VjzuAuV3Toyzs8fDonsnl": 1000000,
     "1Nn9UtR613T7Hrt5q3emlU": 1000000,
-    "6lLn2WGrrMXg7VO19hC93c": 1000000
+    "6lLn2WGrrMXg7VO19hC93c": 1000000,
+    "52OzBTrMMPnTxOb71BeaOw": 1000000
   },
   "crossoverSeen": [
     "7bxaFZ1O3cHkgLKMsdC3xR",

@@ -6,6 +6,7 @@ import { planPost, applyPlan, trtWeekday } from './slots.js';
 import { fetchWeeklyChart } from './weeklyChart.js';
 import { loadChartState, saveChartState } from './chartState.js';
 import { fetchBackdrop } from './backdrop.js';
+import { canvasReadyOrHold } from './canvasHealth.js';
 import { prepWeeklyClips, WEEKLY_CLIPS } from './videoPrep.js';
 import { renderPrepared } from './remotionRender.js';
 import { hostVideo, postVideoToTikTok } from './tiktokVideo.js';
@@ -43,6 +44,8 @@ async function main() {
     console.log('Bugün haftalık klipli liste günü değil (Pazar; kaçırılırsa Pzt-Çar telafi edilir).');
     return;
   }
+  // Canvas çalışmıyorsa eski usul liste paylaşılmaz (Pazar-Salı beklenir). Çarşamba son telafi günüdür: hafta tamamen boş geçmesin diye yine de paylaşılır.
+  if (wd !== 3 && !(await canvasReadyOrHold('Haftalık klipli liste'))) return;
   const plan = planPost({ hour: 19, label: 'Haftalık klipli liste' });
   applyPlan(plan, 'Haftalık klipli liste');
   if (plan.mode === 'skip') return;

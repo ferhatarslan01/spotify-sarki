@@ -4,6 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { getAccessToken } from './spotify.js';
 import { fetchBackdrop } from './backdrop.js';
+import { getTrackThumbnail } from './dailyChart.js';
 import { findSongAudio } from './artistSeries.js';
 import { prepWeeklyClips, WEEKLY_CLIPS, weekRangeText } from './videoPrep.js';
 
@@ -56,9 +57,23 @@ export function recentReleases(log, { days = 6, today = ymd(new Date()) } = {}) 
   return [...groups.values()];
 }
 
+// Kayit arama baglantisiyla tutulmussa (yayin aninda Spotify albumu bulunamamis), sarkiyi tam ad + sanatci eslesmesiyle ara
+async function searchTrackId(token, entry) {
+  const artist = entry.artistName.split(/ & | ft\.? | feat\.? /i)[0];
+  try {
+    const q = `track:${entry.songName} artist:${artist}`;
+    const r = await fetch(`https://api.spotify.com/v1/search?q=${encodeURIComponent(q)}&type=track&limit=5&market=TR`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
+    if (!r.ok) return null;
+    const items = (await r.json()).tracks?.items ?? [];
+    return items.find((t) => fold(t.name) === fold(entry.songName) && t.artists.some((a) => fold(a.name) === fold(artist)))?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function trackIdOf(token, entry) {
   const albumId = (String(entry.url).match(/album\/([A-Za-z0-9]+)/) ?? [])[1];
-  if (!albumId) return null;
+  if (!albumId) return searchTrackId(token, entry);
   try {
     const r = await fetch(`https://api.spotify.com/v1/albums/${albumId}/tracks?limit=5&market=TR`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
     if (!r.ok) return null;
@@ -74,8 +89,6 @@ async function trackIdOf(token, entry) {
 export async function prepareNewReleasesVideo(log, { today = ymd(new Date()), maxCandidates = 16 } = {}) {
   const candidates = recentReleases(log, { today }).slice(0, maxCandidates);
   if (candidates.length < MIN_RELEASES) return null;
-  const N = Math.min(WEEKLY_CLIPS.N, candidates.length); // 5-10 satir; az sarkida sahne suresi uzar
-  const layout = { ...WEEKLY_CLIPS, N, STEP: N >= 8 ? WEEKLY_CLIPS.STEP : 4.6 };
 
   let token = null;
   try {
@@ -88,8 +101,16 @@ export async function prepareNewReleasesVideo(log, { today = ymd(new Date()), ma
     const trackId = token ? await trackIdOf(token, e) : null;
     const b = await fetchBackdrop(e.artistName.split(/ & | ft\.? | feat\.? /i)[0], e.songName, trackId);
     console.log(`  ${b ? (b.kind === 'clip' ? 'klip  ' : 'Canvas') : 'kapak '}: ${e.artistName} - ${e.songName}`);
+    // Kapagi bulunamayan kayit (ornegin arama baglantili, eslesmeyen) tum videoyu dusurmesin: elenir
+    if (!trackId && !(await getTrackThumbnail(e.url).catch(() => null))) {
+      console.log(`  elendi (kapak bulunamadı): ${e.artistName} - ${e.songName}`);
+      continue;
+    }
     found.push({ e, trackId, b });
   }
+  if (found.length < MIN_RELEASES) return null;
+  const N = Math.min(WEEKLY_CLIPS.N, found.length); // 5-10 satir; az sarkida sahne suresi uzar
+  const layout = { ...WEEKLY_CLIPS, N, STEP: N >= 8 ? WEEKLY_CLIPS.STEP : 4.6 };
   // arka plani olanlar once, sonra en yeniler; secilenler yine en yeni -> eski siralanir
   const picked = [...found.filter((f) => f.b), ...found.filter((f) => !f.b)].slice(0, N).sort((a, b) => b.e.releaseDate.localeCompare(a.e.releaseDate));
 

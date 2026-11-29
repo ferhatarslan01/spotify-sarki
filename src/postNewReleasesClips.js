@@ -10,6 +10,7 @@ import { hostVideo, postVideoToTikTok } from './tiktokVideo.js';
 import { tiktokEnabled } from './tiktok.js';
 import { publishPost, waitForPost } from './bufferPost.js';
 import { tagText, trackedByName } from './artistHandles.js';
+import { canvasReadyOrHold } from './canvasHealth.js';
 
 const STATE_FILE = 'newReleasesClipsState.json';
 const todayTRT = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date()); // YYYY-MM-DD
@@ -31,6 +32,9 @@ async function main() {
     console.log(`Bugünün (${today}) yeni çıkanlar videosu zaten paylaşılmış, atlanıyor.`);
     return;
   }
+
+  // Canvas çalışmıyorsa eski usul liste paylaşılmaz; Cumartesi içindeki sonraki çalıştırma yeniden dener.
+  if (!(await canvasReadyOrHold('Yeni çıkanlar listesi'))) return;
 
   // GitHub cron'u gecikebildiğinden iş erken çalışır; paylaşım Cumartesi 20:00 TRT'ye Buffer'da zamanlanır.
   const plan = planPost({ hour: 20, label: 'Yeni çıkanlar klipli liste' });

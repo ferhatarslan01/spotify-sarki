@@ -18,6 +18,25 @@ export async function canvasHealth() {
   }
 }
 
+// Canvas'lı LİSTE videoları (haftalık Top 10, yeni çıkanlar) Canvas çalışmıyorken eski usulle (klip/kapak) paylaşılmasın:
+// bu akışlar bu seferlik vazgeçer, sonraki çalıştırmada (cron zaten tekrar eder) yeniden dener.
+// Yalnızca bulutta (GitHub Actions) etkindir; yerelde CANVAS_REQUIRED=1 ile açılır. Kapatmak için CANVAS_REQUIRED=0.
+export function canvasRequired() {
+  const v = process.env.CANVAS_REQUIRED;
+  if (v === '0') return false;
+  return v === '1' || Boolean(process.env.GITHUB_ACTIONS);
+}
+
+// true: devam et (Canvas çalışıyor ya da koruma kapalı). false: Canvas çalışmıyor; çağıran bu seferlik vazgeçmeli.
+export async function canvasReadyOrHold(label) {
+  if (!canvasRequired()) return true;
+  const h = await canvasHealth();
+  if (h.ok) return true;
+  console.log(`${label}: Canvas çalışmıyor (${h.error}); eski usul video paylaşılmayacak, sonraki çalıştırmada tekrar denenecek.`);
+  ghWarning(`${label} bekletildi`, `Canvas çalışmıyor: ${h.error}`);
+  return false;
+}
+
 // GitHub Actions'ta çalıştırma özetine görünen uyarı ("annotation"): halka açık depoda giriş yapmadan da okunabilir
 export function ghWarning(title, message) {
   if (process.env.GITHUB_ACTIONS) console.log(`::warning title=${title}::${String(message).replace(/\r?\n/g, ' ')}`);

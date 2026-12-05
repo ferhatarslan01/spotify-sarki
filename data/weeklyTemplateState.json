@@ -4,13 +4,15 @@
     "board",
     "rapor",
     "countdown",
-    "board"
+    "board",
+    "rapor"
   ],
   "assigned": {
     "22.10.2026": "countdown",
     "29.10.2026": "board",
     "12.11.2026": "rapor",
     "19.11.2026": "countdown",
-    "26.11.2026": "board"
+    "26.11.2026": "board",
+    "03.12.2026": "rapor"
   }
 }

@@ -27,7 +27,8 @@
     "tahmin",
     "kilit",
     "fragman",
-    "radyo"
+    "radyo",
+    "neon"
   ],
   "assigned": {
     "dz:1111063802": "radyo",
@@ -57,6 +58,7 @@
     "dz:1153716511": "tahmin",
     "dz:1139306251": "kilit",
     "dz:1158933051": "fragman",
-    "dz:1162495622": "radyo"
+    "dz:1162495622": "radyo",
+    "dz:1163558142": "neon"
   }
 }

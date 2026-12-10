@@ -28,7 +28,8 @@
     "kilit",
     "fragman",
     "radyo",
-    "neon"
+    "neon",
+    "kaset"
   ],
   "assigned": {
     "dz:1111063802": "radyo",
@@ -59,6 +60,7 @@
     "dz:1139306251": "kilit",
     "dz:1158933051": "fragman",
     "dz:1162495622": "radyo",
-    "dz:1163558142": "neon"
+    "dz:1163558142": "neon",
+    "dz:1162560992": "kaset"
   }
 }

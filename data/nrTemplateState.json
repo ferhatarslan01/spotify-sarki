@@ -34,7 +34,11 @@
     "mesaj",
     "bulten",
     "tahmin",
-    "kilit"
+    "kilit",
+    "fragman",
+    "radyo",
+    "neon",
+    "kaset"
   ],
   "assigned": {
     "dz:1111063802": "radyo",
@@ -71,6 +75,10 @@
     "dz:1153608461": "mesaj",
     "dz:1143344381": "bulten",
     "dz:1162601212": "tahmin",
-    "dz:1172163772": "kilit"
+    "dz:1172163772": "kilit",
+    "dz:1164272262": "fragman",
+    "dz:1167795952": "radyo",
+    "dz:1163114572": "neon",
+    "dz:1165855792": "kaset"
   }
 }

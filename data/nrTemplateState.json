@@ -38,7 +38,8 @@
     "fragman",
     "radyo",
     "neon",
-    "kaset"
+    "kaset",
+    "drop"
   ],
   "assigned": {
     "dz:1111063802": "radyo",
@@ -79,6 +80,7 @@
     "dz:1164272262": "fragman",
     "dz:1167795952": "radyo",
     "dz:1163114572": "neon",
-    "dz:1165855792": "kaset"
+    "dz:1165855792": "kaset",
+    "dz:1175088621": "drop"
   }
 }

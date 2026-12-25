@@ -39,7 +39,14 @@
     "radyo",
     "neon",
     "kaset",
-    "drop"
+    "drop",
+    "mesaj",
+    "bulten",
+    "tahmin",
+    "kilit",
+    "fragman",
+    "radyo",
+    "neon"
   ],
   "assigned": {
     "dz:1111063802": "radyo",
@@ -81,6 +88,13 @@
     "dz:1167795952": "radyo",
     "dz:1163114572": "neon",
     "dz:1165855792": "kaset",
-    "dz:1175088621": "drop"
+    "dz:1175088621": "drop",
+    "dz:1177120211": "mesaj",
+    "dz:1165953942": "bulten",
+    "dz:1159319871": "tahmin",
+    "dz:1173165162": "kilit",
+    "dz:1164272182": "fragman",
+    "dz:1150240151": "radyo",
+    "dz:1162487782": "neon"
   }
 }

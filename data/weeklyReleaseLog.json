@@ -530,5 +530,54 @@
     "releaseDate": "2026-12-22",
     "url": "https://open.spotify.com/search/Kamuran%20Akkor%20Gururundan%20Terk%20Ettin",
     "imageUrl": "https://cdn-images.dzcdn.net/images/cover/e9640fee4d011993e5bcb7436dfc8184/1000x1000-000000-80-0-0.jpg"
+  },
+  {
+    "artistName": "Semicenk",
+    "songName": "Gazze'de Bir Çiçek",
+    "releaseDate": "2026-12-25",
+    "url": "https://open.spotify.com/search/Semicenk%20Gazze'de%20Bir%20%C3%87i%C3%A7ek",
+    "imageUrl": "https://cdn-images.dzcdn.net/images/cover/6b4739d323630a17d14d7e19550e3f04/1000x1000-000000-80-0-0.jpg"
+  },
+  {
+    "artistName": "Madrigal",
+    "songName": "Senin İçin Sana Değil",
+    "releaseDate": "2026-12-25",
+    "url": "https://open.spotify.com/search/Madrigal%20Senin%20%C4%B0%C3%A7in%20Sana%20De%C4%9Fil",
+    "imageUrl": "https://cdn-images.dzcdn.net/images/cover/8586696e0569ccf92efc6bd010604bee/1000x1000-000000-80-0-0.jpg"
+  },
+  {
+    "artistName": "Grogi",
+    "songName": "Platin Boy",
+    "releaseDate": "2026-12-25",
+    "url": "https://open.spotify.com/search/Grogi%20Platin%20Boy",
+    "imageUrl": "https://cdn-images.dzcdn.net/images/cover/e47c49070f5ba503ac84df960d5679f4/1000x1000-000000-80-0-0.jpg"
+  },
+  {
+    "artistName": "Cem Adrian",
+    "songName": "20. Yıl Senfoni Konserleri Kayıtları",
+    "releaseDate": "2026-12-25",
+    "url": "https://open.spotify.com/search/Cem%20Adrian%2020.%20Y%C4%B1l%20Senfoni%20Konserleri%20Kay%C4%B1tlar%C4%B1",
+    "imageUrl": "https://cdn-images.dzcdn.net/images/cover/c1a62259485b7a3f9da9892fce98b0bb/1000x1000-000000-80-0-0.jpg"
+  },
+  {
+    "artistName": "KARM6",
+    "songName": "Dostlar",
+    "releaseDate": "2026-12-25",
+    "url": "https://open.spotify.com/search/KARM6%20Dostlar",
+    "imageUrl": "https://cdn-images.dzcdn.net/images/cover/adbf7b908c0fa2f95f6716361b5d6420/1000x1000-000000-80-0-0.jpg"
+  },
+  {
+    "artistName": "Ayla Çelik",
+    "songName": "Derbeder",
+    "releaseDate": "2026-12-25",
+    "url": "https://open.spotify.com/search/Ayla%20%C3%87elik%20Derbeder",
+    "imageUrl": "https://cdn-images.dzcdn.net/images/cover/11bdb1cba2f59309e23be3cee2ad6b32/1000x1000-000000-80-0-0.jpg"
+  },
+  {
+    "artistName": "Emre Fel",
+    "songName": "FEL'ADOLU I",
+    "releaseDate": "2026-12-25",
+    "url": "https://open.spotify.com/search/Emre%20Fel%20FEL'ADOLU%20I",
+    "imageUrl": "https://cdn-images.dzcdn.net/images/cover/349167b79a18b05cba03c345a13de4a9/1000x1000-000000-80-0-0.jpg"
   }
 ]

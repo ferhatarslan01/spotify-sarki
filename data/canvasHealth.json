@@ -1,6 +1,6 @@
 {
-  "ok": true,
+  "ok": false,
   "hasSecret": true,
-  "error": null,
-  "checkedAt": "2026-12-26T22:26:38.182Z"
+  "error": "Unexpected token '<', \"",
+  "checkedAt": "2026-12-27T13:59:35.870Z"
 }

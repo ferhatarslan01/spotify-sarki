@@ -1,4 +1,7 @@
 {
-  "checkedAt": "2026-12-27T22:40:06.444Z",
-  "problems": {}
+  "checkedAt": "2026-12-28T17:16:43.877Z",
+  "problems": {
+    "calisma-release-check.yml": "2026-12-28T17:16:41.630Z",
+    "calisma-chart-trends.yml": "2026-12-28T17:16:42.783Z"
+  }
 }

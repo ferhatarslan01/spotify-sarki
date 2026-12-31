@@ -1,4 +1,6 @@
 {
-  "checkedAt": "2026-12-31T00:03:56.141Z",
-  "problems": {}
+  "checkedAt": "2026-12-31T14:54:53.734Z",
+  "problems": {
+    "calisma-release-check.yml": "2026-12-31T14:54:52.555Z"
+  }
 }

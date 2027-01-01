@@ -1,10 +1,11 @@
 // Yeni paylasim stili: video (Spotify Canvas ya da kullanicinin verdigi video) + zamanli soz satirlari + sol altta bilgi.
-// SOZLER: internetten cekilmez, uretilmez. Yalnizca kullanicinin koydugu .lrc dosyasindan okunur (zamanlar ses kesitinin basina gore).
+// SOZLER: internetten cekilmez. Yerel .lrc okunur; yoksa saglanan yerel ses/video ASR ile cozulur (zamanlar kesitin basina gore).
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { run, FPS, fetchBuf, hueOf, findHookStart } from './videoAudio.js';
+import { ensureLocalLyrics } from './autoLocalLyrics.js';
 
 // Kullanicinin soz dosyalari (yalnizca bu bilgisayarda; .gitignore'da, herkese acik depoya girmez).
 // <ad>.lrc = zamanli satirlar, <ad>.audio = zamanlamanin yapildigi ses kesiti (render ayni sesi kullanir).
@@ -12,7 +13,11 @@ export const songFileName = (artist, title) => `${artist} - ${title}`.replace(/[
 
 export async function loadLyrics(artist, title, dir = 'sozler') {
   const base = join(dir, songFileName(artist, title));
-  const lrc = await readFile(`${base}.lrc`, 'utf-8').catch(() => null);
+  let lrc = await readFile(`${base}.lrc`, 'utf-8').catch(() => null);
+  if (!lrc) {
+    await ensureLocalLyrics(songFileName(artist, title), dir);
+    lrc = await readFile(`${base}.lrc`, 'utf-8').catch(() => null);
+  }
   if (!lrc) return null;
   const audio = await readFile(`${base}.audio`).catch(() => null);
   const lines = parseLrc(lrc, 29.5);

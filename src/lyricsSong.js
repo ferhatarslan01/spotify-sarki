@@ -4,7 +4,21 @@ import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { run, FPS, fetchBuf, hueOf } from './videoAudio.js';
+import { run, FPS, fetchBuf, hueOf, findHookStart } from './videoAudio.js';
+
+// Kullanicinin soz dosyalari (yalnizca bu bilgisayarda; .gitignore'da, herkese acik depoya girmez).
+// <ad>.lrc = zamanli satirlar, <ad>.audio = zamanlamanin yapildigi ses kesiti (render ayni sesi kullanir).
+export const songFileName = (artist, title) => `${artist} - ${title}`.replace(/[\\/:*?"<>|]/g, '').trim();
+
+export async function loadLyrics(artist, title, dir = 'sozler') {
+  const base = join(dir, songFileName(artist, title));
+  const lrc = await readFile(`${base}.lrc`, 'utf-8').catch(() => null);
+  if (!lrc) return null;
+  const audio = await readFile(`${base}.audio`).catch(() => null);
+  const lines = parseLrc(lrc, 29.5);
+  if (!lines.length) return null;
+  return { lines, audio, seconds: Math.min(29, Math.max(15, Math.ceil(lines.at(-1).end + 0.5))) };
+}
 
 // "[00:04.20] satir" biciminde LRC; bos satir onceki satiri bitirir. [{ t, end, text }]
 export function parseLrc(text, duration) {
@@ -20,7 +34,7 @@ export function parseLrc(text, duration) {
 }
 
 // video: Buffer (dikeye kirpilir ve sureye dongulenir); audioUrl: ses (ya da audio: Buffer)
-export async function prepLyricsSong({ video, audioUrl, audio, audioStart = 0, title, artist, badge, lines = [], style = 'sade', seconds = 20 }) {
+export async function prepLyricsSong({ video, audioUrl, audio, audioStart = null, title, artist, badge, lines = [], style = 'zarif', seconds = 15 }) {
   const dir = await mkdtemp(join(tmpdir(), 'cl-'));
   try {
     const src = join(dir, 'in.mp4');
@@ -35,7 +49,14 @@ export async function prepLyricsSong({ video, audioUrl, audio, audioStart = 0, t
     const aud = join(dir, 'aud.bin');
     await writeFile(aud, audio ?? (await fetchBuf(audioUrl)));
     const wav = join(dir, 'aud.wav');
-    await run('ffmpeg', ['-y', '-v', 'error', '-i', aud, '-af', `atrim=start=${audioStart}:duration=${seconds},asetpts=PTS-STARTPTS,loudnorm=I=-15:TP=-1.5:LRA=9,aformat=sample_rates=44100:channel_layouts=stereo,afade=t=in:d=0.12,afade=t=out:st=${(seconds - 0.9).toFixed(2)}:d=0.9`, '-ar', '44100', '-ac', '2', wav]);
+    // sozlu videoda zamanlar kesitin basina gore (audioStart: 0); verilmezse nakarat penceresi secilir
+    let start = audioStart ?? 0;
+    if (audioStart === null) {
+      const { stdout } = await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', aud]);
+      const total = Number(stdout.trim()) || 30;
+      start = Math.max(0, Math.min(await findHookStart(aud, Math.min(seconds + 0.5, 24)), total - seconds - 0.4));
+    }
+    await run('ffmpeg', ['-y', '-v', 'error', '-i', aud, '-af', `atrim=start=${start}:duration=${seconds},asetpts=PTS-STARTPTS,loudnorm=I=-15:TP=-1.5:LRA=9,aformat=sample_rates=44100:channel_layouts=stereo,afade=t=in:d=0.12,afade=t=out:st=${(seconds - 0.9).toFixed(2)}:d=0.9`, '-ar', '44100', '-ac', '2', wav]);
 
     return {
       composition: 'CanvasLyrics',

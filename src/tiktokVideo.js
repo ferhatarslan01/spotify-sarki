@@ -26,7 +26,10 @@ import { pickDuelPair } from './duelPick.js';
 import { renderPrepared } from './remotionRender.js';
 import { tagText } from './artistHandles.js';
 import { canvasStyle } from './videoStyle.js';
-import { fetchSongCanvas, prepCanvasSong } from './canvasSong.js';
+import { fetchSongCanvas, resolveTrackId } from './canvasSong.js';
+import { randomBackground } from './backgroundVideo.js';
+import { prepLyricsSong, loadLyrics } from './lyricsSong.js';
+import { songBadge, songStats, factLines } from './songBadge.js';
 
 // TIKTOK_VIDEO=0 ise hareketli video kapatilir, sadece foto kartlar gider.
 function videoEnabled() {
@@ -331,7 +334,7 @@ async function renderSquare({ artist, title, cover, audioUrl }) {
 }
 
 // ---------------------------------------------------------------- Spotify arka videosu (Canvas) stili
-// Olay icin Canvas'li dikey video hazirlar (render etmez). Ses ya da Canvas yoksa null; cagiran (makeEventVideos) eski sisteme gecer.
+// Olay icin dikey video hazirlar (render etmez): Canvas, yoksa rastgele arka plan videosu. Ses ya da video yoksa null; cagiran eski sisteme gecer.
 export async function prepCanvasEventVideo(params) {
   const { artist, title } = params;
   const preview = await findPreview(artist, title);
@@ -339,16 +342,28 @@ export async function prepCanvasEventVideo(params) {
     console.log(`  Ses önizlemesi bulunamadı (${artist} - ${title}); Canvas videosu üretilmedi.`);
     return null;
   }
-  const canvas = await fetchSongCanvas({ trackUrl: params.trackUrl, albumUrl: params.albumUrl, artist, title });
-  if (!canvas) {
-    console.log(`  Spotify Canvas bulunamadı (${artist} - ${title}); video üretilmedi.`);
+  const trackId = await resolveTrackId({ trackUrl: params.trackUrl, albumUrl: params.albumUrl, artist, title });
+  const canvas = trackId ? await fetchSongCanvas({ trackUrl: `track/${trackId}`, artist, title }) : null;
+  const background = canvas ?? (await randomBackground());
+  if (!background) {
+    console.log(`  Spotify videosu da arka plan videosu da yok (${artist} - ${title}); video üretilmedi.`);
     return null;
   }
-  const coverSrc = params.coverUrl ?? (await getTrackThumbnail(params.trackUrl));
-  if (!coverSrc) throw new Error('Kapak gorseli bulunamadi');
-  const chip = params.kind === 'release' ? params.subtitle : params.headline; // yeni cikti: tarih; diger olaylar: "+3 SIRA", "5. YIL"...
-  const prepared = await prepCanvasSong({ label: params.label, chip, title, artist, cover: await fetchBuffer(coverSrc), canvas, audioUrl: preview.url });
-  return { prepared, source: preview.source };
+  // yeni stil (Zarif): Canvas + varsa kullanicinin sozleri + sol altta olay bilgisi
+  const lyrics = await loadLyrics(artist, title);
+  const stats = await songStats(artist, trackId);
+  const prepared = await prepLyricsSong({
+    video: background,
+    audioStart: lyrics ? 0 : null,
+    audio: lyrics?.audio ?? undefined,
+    audioUrl: preview.url,
+    title,
+    artist,
+    badge: songBadge(params, stats),
+    lines: lyrics?.lines ?? factLines(params, stats),
+    seconds: lyrics?.seconds ?? 15,
+  });
+  return { prepared, source: preview.source, visual: canvas ? 'canvas' : 'arka plan videosu' };
 }
 
 async function makeCanvasEventVideos(params, { needTikTok, needX }) {
@@ -358,7 +373,7 @@ async function makeCanvasEventVideos(params, { needTikTok, needX }) {
     if (!r) return none;
     const video = await renderPrepared(r.prepared);
     // ayni video nesnesi iki platformda da kullanilir (tek kez barindirilir)
-    const handle = { kind: params.kind, video, caption: params.caption ?? `${params.artist} - ${params.title}`, artists: [params.artist], note: `canvas, ses: ${r.source}`, aiGenerated: false };
+    const handle = { kind: params.kind, video, caption: params.caption ?? `${params.artist} - ${params.title}`, artists: [params.artist], note: `${r.visual}, ses: ${r.source}`, aiGenerated: false };
     return { tiktok: needTikTok ? handle : null, x: needX ? handle : null };
   } catch (err) {
     console.error(`  Canvas videosu üretilemedi (${params.kind}): ${String(err.message).split('\n')[0]}`);
@@ -374,12 +389,9 @@ export async function makeEventVideos(params) {
   const needTikTok = videoEnabled() && tiktokEnabled() && params.wantTikTok !== false && (await tiktokSlotAvailable(params.kind));
   const needX = videoEnabled() && xVideoEnabled();
   if (!(needTikTok || needX) || !(params.scene || params.template)) return none;
-  if (canvasStyle()) {
-    // Once Spotify Canvas; Canvas yoksa (ya da uretilemezse) eski sablon sistemi asagida calisir.
-    const canvas = await makeCanvasEventVideos(params, { needTikTok, needX });
-    if (canvas.tiktok || canvas.x) return canvas;
-    console.log('  Canvas videosu yok: eski şablon sistemiyle devam ediliyor.');
-  }
+  // Yeni stil (Zarif). Eski sablonlara yedek YOK: video uretilemezse X'e kapak gorseli gider, TikTok atlanir.
+  if (canvasStyle()) return makeCanvasEventVideos(params, { needTikTok, needX });
+  // asagisi yalniz VIDEO_STYLE=classic icin (eski sablonlar)
 
   const { kind, artist, title, caption } = params;
   try {

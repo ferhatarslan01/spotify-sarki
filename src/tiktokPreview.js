@@ -133,7 +133,7 @@ async function main() {
         const r = await prepCanvasEventVideo(build(e));
         if (r) {
           used.add(e.trackId);
-          console.log(`  ${names(e)} - ${e.trackName} (Canvas + ${r.source})`);
+          console.log(`  ${names(e)} - ${e.trackName} (${r.visual} + ${r.source})`);
           return r.prepared;
         }
       }
@@ -141,7 +141,7 @@ async function main() {
     };
     const base = (e) => ({ artist: names(e), title: e.trackName, subtitle: names(e), trackUrl: e.trackUrl });
     jobs.push(['canvas-yukselis', () => sample((e) => ({ ...base(e), kind: 'trend-jump', label: 'SIRA ATLADI', headline: `+${Math.abs(Number(e.positionChange)) || 3} SIRA`, coverUrl: undefined }))]);
-    jobs.push(['canvas-yeni-cikti', () => sample((e) => ({ ...base(e), kind: 'release', label: 'YENİ ŞARKI', subtitle: today(), headline: names(e) }))]);
+    jobs.push(['canvas-yeni-cikti', () => sample((e) => ({ ...base(e), kind: 'release', label: 'YENİ ŞARKI', subtitle: today(), headline: names(e), trackUrl: undefined }))]); // linksiz: arama da sinanir
   }
   // "GTA 5 -> GTA 6": en cok dinlenen 5 rapcinin eski/yeni fotografi (gta-foto/ klasoru); eksik foto yerine kapak + "ORNEK FOTO": --only gta
   if (want('gta')) {

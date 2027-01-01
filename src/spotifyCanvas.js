@@ -6,7 +6,7 @@
 import { createHmac } from 'node:crypto';
 
 const SECRETS_URL = 'https://raw.githubusercontent.com/xyloflake/spot-secrets-go/refs/heads/main/secrets/secretDict.json';
-const UA_WEB = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36';
+export const UA_WEB = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36';
 const UA_APP = 'Spotify/9.0.34.593 iOS/18.4 (iPhone15,3)';
 
 export class CanvasAuthError extends Error {}
@@ -22,10 +22,10 @@ function hotp(secret, counter) {
   const code = ((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
   return String(code % 1_000_000).padStart(6, '0');
 }
-const totp = (secret, timestampMs) => hotp(secret, Math.floor(timestampMs / 30_000));
+export const totp = (secret, timestampMs) => hotp(secret, Math.floor(timestampMs / 30_000));
 
 let totpCache = null;
-async function totpSecret() {
+export async function totpSecret() {
   if (totpCache && Date.now() - totpCache.at < 3600_000) return totpCache;
   const dict = await (await fetch(SECRETS_URL, { signal: AbortSignal.timeout(15_000) })).json();
   const version = String(Math.max(...Object.keys(dict).map(Number)));

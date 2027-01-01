@@ -226,3 +226,14 @@ artifact olarak yükler.
 cd video && npm ci
 cd .. && node --env-file=.env src/tiktokPreview.js preview --only new,anniv,rise,board,digest
 ```
+
+## Tek şarkılık videolar: Zarif stil (1 Ocak 2027)
+
+Olay videoları (yeni çıkan, yıl dönümü, liste hareketi) Spotify Canvas + sol altta bilgi ("8 YIL OLDU", "100M STREAM'İ GEÇTİ") biçiminde üretilir (`video/src/CanvasLyrics.tsx`, `src/lyricsSong.js`, `src/songBadge.js`).
+Sözler yalnızca kullanıcının kendi dosyasından okunur (`sozler/`, `.gitignore`'da). Buluttaki otomatik videolarda sözlerin yerinde, botun gerçek veriden kurduğu yazılar akar (`factLines`).
+
+- Söz zamanlama: `node --env-file=.env tools/sozZamanla.mjs` → http://127.0.0.1:8790
+- Şarkıdan video: `node --env-file=.env tools/sarkiVideo.mjs "Sanatçı" "Şarkı" [--link <spotify linki>] [--video dosya]`; paylaşım için aynı komuta `--post --at 21:00 [--tiktok]`
+- Kendi videon: `videolar/Sanatçı - Şarkı.mp4`
+- Spotify videosu olmayan şarkılar: rastgele arka plan videosu (`src/backgroundVideo.js`, `data/backgrounds.json`; hazırlamak için `tools/arkaplanHazirla.mjs`, dosyalar GitHub `arkaplan` sürümünde)
+- Şarkı kimliği adla, Spotify web oynatıcısının girişsiz aramasıyla bulunur (`src/anonSearch.js`; resmi değildir, bozulursa kworb yedeğine döner).

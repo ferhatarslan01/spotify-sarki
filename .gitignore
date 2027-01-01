@@ -3,6 +3,9 @@ node_modules/
 logs/
 samples/
 preview/
+# kullanicinin soz ve video dosyalari (telifli; herkese acik depoya girmez)
+sozler/
+videolar/
 video/node_modules/
 video/out/
 video/public/*

@@ -1,7 +1,8 @@
 // Sarki adi + sanatci -> Spotify sarki kimligi, resmi Web API olmadan (arama Premium istiyor: 403).
-// Kaynaklar: 1) kworb sanatci sayfasi (bilinen sanatcilar), 2) kworb TR gunluk ve haftalik listeleri.
+// Kaynaklar: 1) Spotify'in anonim web aramasi (anonSearch.js), yedek: 2) kworb sanatci sayfasi, 3) kworb TR gunluk/haftalik listeleri.
 // Yanlis sarkiyi almamak icin ad birebir eslesmeli (parantez ici ve noktalama yok sayilir). Bulunamazsa null.
 import { artists } from './artists.js';
+import { searchTrackId } from './anonSearch.js';
 import { fetchArtistTopSongs } from './artistTopSongs.js';
 import { fetchDailyChart } from './dailyChart.js';
 import { fetchWeeklyChart } from './weeklyChart.js';
@@ -21,6 +22,9 @@ export async function findTrackIdByName(artist, title) {
   const key = fold(title);
   const names = splitArtists(artist);
   if (!key || !names.length) return null;
+
+  const searched = await searchTrackId(artist, title);
+  if (searched) return searched;
 
   for (const a of artists.filter((x) => names.includes(fold(x.name)))) {
     const songs = await fetchArtistTopSongs(a.id, a.name, { n: 2000 }).catch(() => []);

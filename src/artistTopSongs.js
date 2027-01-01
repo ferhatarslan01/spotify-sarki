@@ -34,7 +34,7 @@ export async function fetchArtistTopSongs(artistId, artistName, { n = 7 } = {}) 
     const t = cells[0].match(/<a href="https:\/\/open\.spotify\.com\/track\/([^"]+)"[^>]*>([^<]+)<\/a>/);
     const streams = Number(cells[1].replace(/\D/g, ''));
     if (!t || !Number.isFinite(streams) || streams <= 0) continue;
-    songs.push({ trackId: t[1], trackName: decode(t[2]).trim(), streams });
+    songs.push({ trackId: t[1], trackName: decode(t[2]).trim(), streams, daily: Number(cells[2].replace(/\D/g, '')) || 0 });
   }
   if (songs.length === 0) throw new Error(`Sarki listesi bulunamadi (${artistName})`);
 

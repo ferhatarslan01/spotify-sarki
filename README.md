@@ -28,7 +28,7 @@ TikTok'a **dikey** (1080×1920) sahne videoları, X'e **kare** (1080×1080) "kap
   link ana tweet'ten çıkarılıp "🎧 Spotify'da dinle:" yanıtına konur (thread olarak). Top 5 thread'inde zaten her şarkının linki yanıttadır.
 - **Kolay cevaplanan soru:** Her paylaşımın sonunda "Hit olur mu? 👇", "Puanın kaç? 👇" gibi kısa bir soru olur; "yaz" gibi komut eklenmez (`src/cta.js`).
   Top 5 / haftalık liste tweetinde yer kalmadığı için soru thread'in son tweetinde sorulur; TikTok açıklamasında liste altındadır.
-- **TikTok hacmi:** Son 24 saatte en fazla 8 TikTok gönderisi (TikTok'un resmi limiti ~15, Buffer'ın 25; trend olayları en fazla 4 slot kullanır, geri kalanı Top 5, düello, yeni şarkı ve yıl dönümü için ayrılır).
+- **TikTok hacmi:** Son 24 saatte en fazla 8 TikTok gönderisi (TikTok'un resmi limiti ~15, Buffer'ın 25; trend olayları en fazla 4 slot kullanır, geri kalanı Top 5, düello ve yeni şarkı için ayrılır). **Yıl dönümü videoları TikTok'a gönderilmez** (22 Aralık 2026 kararı; X'e devam eder, `TIKTOK_ANNIVERSARY=1` ile TikTok yeniden açılır).
   Sayı Buffer'dan okunur; sınıra gelince o olay yalnızca X'e gider. Hashtag sayısı gönderi başına 5.
 - **Sanatçı etiketleme (X):** Tüm X paylaşımlarında sanatçı adının yanına `(@hesap)` eklenir: yeni şarkı, yıl dönümü, trend olayları (en fazla 2 kişi), liste ve haftalık özet (280 karaktere sığdığı kadar, sırayla). Takip edilen sanatçıların hesapları
   `src/artistHandles.js` içinde elle doğrulanmış listede; liste dışı sanatçılar (liste girdileri) MusicBrainz + Wikidata ile çapraz kontrol
@@ -49,7 +49,7 @@ Dosya yoksa şablon eski (ızgara) arka planla çalışır.
 
 ## Yıl dönümü videosu: dönem girişleri (canlı, 20 Ekim 2026)
 
-TikTok'taki **yıl dönümü** videosu, şarkının çıkış yılına göre 8 sn'lik bir giriş sahnesiyle başlar (ComfyUI ile üretilmiş 2 sahne + radyo/cihaz sesinden yükselen şarkı), ardından "KAÇ YIL OLDU?" gelir:
+(Not: bu video artık TikTok'a gönderilmiyor, yalnızca X'e gider; aşağıdaki anlatım videonun yapısıdır.) **Yıl dönümü** videosu, şarkının çıkış yılına göre 8 sn'lik bir giriş sahnesiyle başlar (ComfyUI ile üretilmiş 2 sahne + radyo/cihaz sesinden yükselen şarkı), ardından "KAÇ YIL OLDU?" gelir:
 
 | Çıkış yılı | Giriş | Vurgu |
 |---|---|---|

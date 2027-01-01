@@ -13,6 +13,7 @@ const VIDEO_DIR = resolve(process.cwd(), 'video');
 
 // Bundle derlenirken dort sahnenin de veri dosyasi bulunmali; eksik olanlara iskelet yazilir.
 const STUBS = {
+  cl: { fps: 30, durationSeconds: 15, title: '', artist: '', hue: 30, style: 'sade', badge: { big: '', small: '' }, lines: [] },
   board: {
     date: '',
     dateShort: '',

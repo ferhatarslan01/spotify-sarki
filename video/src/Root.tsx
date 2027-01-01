@@ -8,6 +8,7 @@ import { Duel } from "./Duel";
 import { Zirve } from "./Zirve";
 import { GtaCompare } from "./GtaCompare";
 import { CanvasSong } from "./CanvasSong";
+import { CanvasLyrics } from "./CanvasLyrics";
 import { EraIntro } from "./EraIntro";
 import { NRFragman } from "./NRFragman";
 import { NRBulten } from "./NRBulten";
@@ -38,6 +39,7 @@ import duel from "./data-duel.json";
 import zirve from "./data-zirve.json";
 import gta from "./data-gta.json";
 import cs from "./data-cs.json";
+import cl from "./data-cl.json";
 import eraintro from "./data-eraintro.json";
 import nrvar from "./data-nrvar.json";
 import risev from "./data-risev.json";
@@ -272,6 +274,14 @@ export const RemotionRoot: React.FC = () => {
         id="Zirve"
         component={Zirve}
         durationInFrames={frames(zirve.durationSeconds)}
+        fps={FPS}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CanvasLyrics"
+        component={CanvasLyrics}
+        durationInFrames={frames(cl.durationSeconds)}
         fps={FPS}
         width={1080}
         height={1920}

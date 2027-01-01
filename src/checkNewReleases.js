@@ -122,6 +122,9 @@ async function main() {
   }
 
   const annCandidates = [];
+  // "Kaç yıl oldu?" yıl dönümü videoları TikTok'a gönderilmez (kullanıcı kararı, 2026-12-22); X'e devam eder.
+  // TIKTOK_ANNIVERSARY=1 ile TikTok yeniden açılır.
+  const annTikTok = process.env.TIKTOK_ANNIVERSARY === '1';
 
   async function postAnniversary(c) {
     const { artist, release, yearsAgo, key, source } = c;
@@ -152,6 +155,7 @@ async function main() {
         caption: annText,
         template: 'Anniversary',
         templateData: { releaseDate: release.releaseDate },
+        wantTikTok: annTikTok,
         scene: 'anniv',
         palette: 'altin',
         sceneData: {
@@ -177,7 +181,7 @@ async function main() {
       console.log(`  Paylaşıldı (post id: ${result.post.id})`);
       anniversaryState.announced.push(key);
       await saveAnniversaryState(anniversaryState); // calisma ortasinda cokerse ayni yil donumu tekrar paylasilmasin
-      await tiktokPostPrepared(handle.tiktok, tiktokParams);
+      if (annTikTok) await tiktokPostPrepared(handle.tiktok, tiktokParams);
       return true;
     } catch (err) {
       console.error(`  Buffer hatası: ${err.message}`);

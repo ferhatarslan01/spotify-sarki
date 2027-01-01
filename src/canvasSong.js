@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { getAccessToken } from './spotify.js';
 import { fetchCanvasVideo, CanvasAuthError } from './spotifyCanvas.js';
 import { ghWarning } from './canvasHealth.js';
+import { findTrackIdByName } from './trackLookup.js';
 import { run, FPS, fetchBuf, findHookStart, hueOf, analyzeBands } from './videoAudio.js';
 
 const SECONDS = 15;
@@ -26,10 +27,16 @@ async function api(token, path) {
   return r.ok ? r.json() : null;
 }
 
-// Spotify sarki kimligi: dogrudan sarki baglantisi, yoksa album baglantisindan, yoksa arama ile. Bulunamazsa null.
+// Spotify sarki kimligi: dogrudan sarki baglantisi, yoksa resmi API (album/arama), o da olmazsa kworb. Bulunamazsa null.
 export async function resolveTrackId({ trackUrl, albumUrl, artist, title }) {
   const direct = /track\/([A-Za-z0-9]+)/.exec(trackUrl ?? '');
   if (direct) return direct[1];
+  const official = await officialTrackId({ trackUrl, albumUrl, artist, title }).catch(() => null);
+  // resmi arama kapali/bos (403: uygulama sahibine Premium gerekiyor) -> kworb
+  return official ?? (await findTrackIdByName(artist, title).catch(() => null));
+}
+
+async function officialTrackId({ trackUrl, albumUrl, artist, title }) {
   let token = null;
   try {
     token = await getAccessToken();

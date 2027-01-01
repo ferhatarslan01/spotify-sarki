@@ -1,4 +1,8 @@
 {
-  "checkedAt": "2026-12-31T23:54:41.678Z",
-  "problems": {}
+  "checkedAt": "2027-01-01T15:24:46.065Z",
+  "problems": {
+    "duello": "2027-01-01T15:24:43.172Z",
+    "calisma-release-check.yml": "2027-01-01T15:24:44.200Z",
+    "calisma-chart-trends.yml": "2027-01-01T15:24:45.158Z"
+  }
 }

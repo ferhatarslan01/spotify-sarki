@@ -58,15 +58,19 @@ async function preview() {
   }
   const stats = await songStats(artist, trackId);
   const streams = streamsLine(stats?.streams);
-  const facts = factLines({ kind: years >= 1 ? 'anniversary' : 'song', artist, templateData: { releaseDate: released?.toISOString() } }, stats);
-  const badge = years >= 1 ? { big: `${years} YIL OLDU`, small: streams } : { big: streams ? streams.replace("Spotify'da ", '').toLocaleUpperCase('tr-TR') : 'YENİ ŞARKI', small: streams ? "Spotify'da" : '' };
+  const yil = years >= 1 && !args.includes('--tiktok'); // TikTok'a "kac yil oldu" videosu gitmez
+  const fresh = released && Date.now() - released.getTime() < 45 * 86_400_000;
+  const facts = factLines({ kind: yil ? 'anniversary' : 'song', artist, templateData: { releaseDate: released?.toISOString() } }, stats);
+  const badge = yil
+    ? { big: `${years} YIL OLDU`, small: streams }
+    : { big: streams ? streams.replace("Spotify'da ", '').toLocaleUpperCase('tr-TR') : fresh ? 'YENİ ŞARKI' : 'GÜNÜN ŞARKISI', small: streams ? "Spotify'da" : '' };
 
   const prepared = await prepLyricsSong({ video, audio: lyrics?.audio ?? undefined, audioUrl: found?.url, title, artist, badge, audioStart: lyrics ? 0 : null, lines: lyrics?.lines ?? facts, seconds: lyrics?.seconds ?? 15 });
   const out = await renderPrepared(prepared);
   await mkdir('preview', { recursive: true });
   await writeFile(mp4, out);
   const text = [`🎧 ${artist} - ${title}`, '', [badge.big, badge.small].filter(Boolean).join(' · ')].join('\n');
-  await writeFile(meta, JSON.stringify({ text, years, link: trackId ? `https://open.spotify.com/track/${trackId}` : null }, null, 2));
+  await writeFile(meta, JSON.stringify({ text, years, anniversary: yil, link: trackId ? `https://open.spotify.com/track/${trackId}` : null }, null, 2));
   console.log(`Video kaynağı: ${source} | yazılar: ${lyrics ? 'kullanıcı sözü, ' + lyrics.lines.length + ' satır' : facts.map((l) => l.text).join(' / ')} | bilgi: ${badge.big} ${badge.small}\nYazıldı: ${mp4}`);
 }
 
@@ -77,6 +81,7 @@ async function post() {
   const [hh, mm] = at.split(':').map(Number);
   const done = existsSync(marker) ? JSON.parse(await readFile(marker, 'utf-8')) : { x: false, tiktok: false };
   const m = JSON.parse(await readFile(meta, 'utf-8'));
+  if (args.includes('--tiktok') && m.anniversary) throw new Error('"Yıl oldu" videosu TikTok\'a gönderilmez; önizlemeyi --tiktok ile yeniden üretin.');
   setPublishSchedule(nextSlotAt(hh, mm).toISOString());
   const handle = { kind: 'song', video: await readFile(mp4), caption: m.text, artists: [artist], note: 'şarkı videosu (Zarif)', aiGenerated: false };
 

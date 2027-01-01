@@ -1,10 +1,13 @@
 node_modules/
+.venv/
+__pycache__/
 .env
 logs/
 samples/
 preview/
 # kullanicinin soz ve video dosyalari (telifli; herkese acik depoya girmez)
 sozler/
+muzik/
 videolar/
 video/node_modules/
 video/out/

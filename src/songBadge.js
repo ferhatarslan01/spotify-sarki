@@ -5,7 +5,8 @@ import { fetchArtistTopSongs, fmtStreamsTR } from './artistTopSongs.js';
 
 // kworb sanatci sayfasindaki satir: { rank, streams, daily }; bulunamazsa null
 export async function songStats(artist, trackId) {
-  const known = artists.find((a) => a.name.toLocaleLowerCase('tr-TR') === String(artist).toLocaleLowerCase('tr-TR'));
+  const first = String(artist).split(/\s*(?:&|,)\s*/)[0]; // ortak sarkida ilk sanatcinin sayfasina bakilir
+  const known = artists.find((a) => a.name.toLocaleLowerCase('tr-TR') === first.toLocaleLowerCase('tr-TR'));
   if (!known || !trackId) return null;
   const songs = await fetchArtistTopSongs(known.id, known.name, { n: 2000 }).catch(() => []);
   return songs.find((s) => s.trackId === trackId) ?? null;

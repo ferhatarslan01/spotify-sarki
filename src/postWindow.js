@@ -7,7 +7,7 @@
 //   "off"         pencere kontrolu kapali (elle calistirmada kullanilir)
 // Pencere disinda calisan paylasim betikleri HICBIR SEY paylasmadan, durum dosyalarina dokunmadan cikar;
 // bekleyen olaylar sonraki (pencere ici) calistirmada yakalanir.
-const DEFAULT_WINDOW = '09:00-23:30';
+const DEFAULT_WINDOW = 'off'; // yayin saati artik postSlots.js (New York) ile belirlenir; icerik gunun her saati hazirlanabilir
 const OPENING_HOURS = 3; // pencere acildiktan sonraki bu kadar saat "acilis calistirmasi" sayilir
 
 function parseWindow(spec) {

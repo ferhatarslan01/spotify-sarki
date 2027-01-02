@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { fileURLToPath } from 'node:url';
 import { xDirectEnabled, publishX } from './xDirect.js';
+import { nextFreeSlot, fmtNY } from './postSlots.js';
 
 const { BUFFER_API_KEY, BUFFER_CHANNEL_ID } = process.env;
 
@@ -18,7 +19,8 @@ export function setPublishSchedule(iso) {
 export function getPublishSchedule() {
   return scheduledAt;
 }
-const modeInput = () => (scheduledAt ? `mode: customScheduled dueAt: "${scheduledAt}"` : 'mode: shareNow');
+// Gonderi zamani createPost icinde New York saat dilimlerinden (postSlots.js) secilip buraya yazilir.
+const modeInput = () => '__MODE__';
 
 // Buffer API limiti dolunca bu calistirmada yeni istek gonderilmez.
 let rateLimited = false;
@@ -52,30 +54,52 @@ async function graphql(query, variables = {}) {
   return json.data;
 }
 
-// Gunluk paylasim siniri: kanal basina, Turkiye gunune gore. Sinir dolunca gonderi ATLANIR (sonraya birakilmaz):
-// cagiran taraf "gitti" sayar, boylece birikme olmaz. DAILY_POST_MAX=0 siniri kapatir. (Dogrudan X yolu sayilmaz.)
-const DAILY_POST_MAX = Number(process.env.DAILY_POST_MAX || 4);
-const SKIPPED = 'atlandi-gunluk-sinir';
-const todayCount = new Map(); // kanal -> bugunku gonderi sayisi (calistirma basina bir kez Buffer'dan okunur)
+const SKIPPED = 'atlandi-bos-saat-yok';
+const taken = new Map(); // kanal -> dolu paylasim anlari (calistirma basina bir kez Buffer'dan okunur)
+const scheduledIds = new Set();
 
-async function createPost(channelId, query, variables) {
-  if (DAILY_POST_MAX > 0) {
-    if (!todayCount.has(channelId)) {
-      const midnight = Math.floor((Date.now() + 3 * 3600e3) / 86400e3) * 86400e3 - 3 * 3600e3; // TRT 00:00
-      todayCount.set(channelId, (await countRecentPosts(channelId, (Date.now() - midnight) / 3600e3)) ?? 0);
-    }
-    if (todayCount.get(channelId) >= DAILY_POST_MAX) {
-      console.log(`  Günlük sınır dolu (${DAILY_POST_MAX}): gönderi atlandı, sonraya bırakılmayacak.`);
-      return { post: { id: SKIPPED } };
-    }
+async function takenTimes(channelId) {
+  try {
+    const org = await orgId();
+    const data = await graphql(
+      `
+        query Queued($org: OrganizationId!, $channels: [ChannelId!], $since: DateTime!) {
+          posts(first: 50, input: { organizationId: $org, filter: { channelIds: $channels, createdAt: { start: $since } } }) {
+            edges {
+              node {
+                status
+                dueAt
+              }
+            }
+          }
+        }
+      `,
+      { org, channels: [channelId], since: new Date(Date.now() - 48 * 3600e3).toISOString() }
+    );
+    const live = data.posts.edges.filter((e) => e.node.dueAt && ['scheduled', 'sending', 'sent'].includes(e.node.status));
+    return new Set(live.map((e) => Math.floor(Date.parse(e.node.dueAt) / 60e3) * 60e3));
+  } catch (err) {
+    console.error(`  Buffer sırası okunamadı: ${err.message.split('\n')[0]}`);
+    return new Set();
   }
-  const data = await graphql(query, variables);
-  if (!data.createPost.message) todayCount.set(channelId, (todayCount.get(channelId) ?? 0) + 1);
-  return data.createPost;
 }
 
-// Islenemeyen video gonderisi sayilmaz; yoksa gorsel yedegi sinira takilirdi.
-const uncount = (channelId) => todayCount.set(channelId, Math.max(0, (todayCount.get(channelId) ?? 0) - 1));
+// Gonderiyi siradaki bos saate yazar; bos saat yoksa atlar ve "gitti" gibi doner (tekrar denenmez).
+async function createPost(channelId, query, variables) {
+  if (!taken.has(channelId)) taken.set(channelId, await takenTimes(channelId));
+  const slot = nextFreeSlot(taken.get(channelId));
+  if (slot === null) {
+    console.log('  Boş paylaşım saati yok: gönderi atlandı, sonraya bırakılmayacak.');
+    return { post: { id: SKIPPED } };
+  }
+  const data = await graphql(query.replace('__MODE__', `mode: customScheduled dueAt: "${new Date(slot).toISOString()}"`), variables);
+  if (!data.createPost.message) {
+    taken.get(channelId).add(slot);
+    scheduledIds.add(data.createPost.post.id);
+    console.log(`  Sıraya alındı: ${fmtNY(slot)} (New York)`);
+  }
+  return data.createPost;
+}
 
 export async function publishPost(text, imageUrl, videoUrl) {
   if (postsXDirectly()) return direct([{ text, imageUrl, videoUrl }]);
@@ -259,7 +283,7 @@ export async function getPostStatus(id) {
 // Dogrudan X gonderisi ve zamanlanmis gonderi icin hic sormaz.
 export async function waitForPost(id, { delaysMs = [30_000, 45_000, 75_000] } = {}) {
   if (directIds.has(id) || id === SKIPPED) return { id, status: 'sent' };
-  if (scheduledAt) return { id, status: 'scheduled' };
+  if (scheduledAt || scheduledIds.has(id)) return { id, status: 'scheduled' };
   let last = null;
   for (const ms of delaysMs) {
     if (rateLimited) break;
@@ -275,15 +299,18 @@ export async function waitForPost(id, { delaysMs = [30_000, 45_000, 75_000] } = 
 }
 
 let organizationId = null;
+async function orgId() {
+  if (!organizationId) {
+    const org = await graphql('query Org { account { organizations { id } } }');
+    organizationId = org.account.organizations[0]?.id ?? null;
+  }
+  return organizationId;
+}
 
 // Kanalda son `hours` saatte olusturulan (hata/taslak olmayan) gonderi sayisi; sorgu basarisizsa null.
 export async function countRecentPosts(channelId, hours = 24) {
   try {
-    if (!organizationId) {
-      const org = await graphql('query Org { account { organizations { id } } }');
-      organizationId = org.account.organizations[0]?.id ?? null;
-    }
-    if (!organizationId) return null;
+    if (!(await orgId())) return null;
     const since = new Date(Date.now() - hours * 3600e3).toISOString();
     const data = await graphql(
       `
@@ -346,7 +373,6 @@ async function publishSingleWithVideo(text, imageUrl, videoUrl) {
         console.log(`  X video tweeti gönderildi (durum: ${status?.status ?? 'belirsiz'})`);
         return result;
       }
-      uncount(BUFFER_CHANNEL_ID);
       console.error(`  X video tweeti başarısız (${status?.error?.message ?? status?.status}), görsele düşülüyor.`);
     } else {
       console.error(`  X video tweeti reddedildi (${result.message}), görsele düşülüyor.`);
@@ -369,7 +395,6 @@ export async function publishThreadWithVideo(items, fallback, { aiGenerated = fa
         console.log(`  X video thread'i gönderildi (durum: ${status?.status ?? 'belirsiz'})`);
         return result;
       }
-      uncount(BUFFER_CHANNEL_ID);
       console.error(`  X video thread'i başarısız (${status?.error?.message ?? status?.status}), görsele düşülüyor.`);
     } else {
       console.error(`  X video thread'i reddedildi (${result.message}), görsele düşülüyor.`);

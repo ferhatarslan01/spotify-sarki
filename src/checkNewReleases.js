@@ -4,7 +4,7 @@ import { artists } from './artists.js';
 import { getAccessToken, getRecentReleases, findAlbumByUpc, findAlbumByName, QuotaError } from './spotify.js';
 import { loadSpotifyBlock, saveSpotifyBlock } from './spotifyBlock.js';
 import { loadState, saveState } from './state.js';
-import { publishPostWithVideo } from './bufferPost.js';
+import { publishPostWithVideo, bufferRateLimited, postsXDirectly } from './bufferPost.js';
 import { tagText } from './artistHandles.js';
 import { buildPostText } from './postText.js';
 import { ctaFor } from './cta.js';
@@ -122,6 +122,9 @@ async function main() {
   }
 
   const annCandidates = [];
+  let annFailures = 0;
+  // X gonderisi su an gidemiyor mu (Buffer limiti dolu ve dogrudan X kapali)?
+  const xBlocked = () => bufferRateLimited() && !postsXDirectly();
   // "Kaç yıl oldu?" yıl dönümü videoları TikTok'a gönderilmez (kullanıcı kararı, 2026-12-22); X'e devam eder.
   // TIKTOK_ANNIVERSARY=1 ile TikTok yeniden açılır.
   const annTikTok = process.env.TIKTOK_ANNIVERSARY === '1';
@@ -176,6 +179,7 @@ async function main() {
       });
       if (result.message) {
         console.error(`  Buffer hatası: ${result.message}`);
+        annFailures += 1;
         return false;
       }
       console.log(`  Paylaşıldı (post id: ${result.post.id})`);
@@ -185,6 +189,7 @@ async function main() {
       return true;
     } catch (err) {
       console.error(`  Buffer hatası: ${err.message}`);
+      annFailures += 1;
       return false;
     }
   }
@@ -284,9 +289,10 @@ async function main() {
       const text = buildPostText(artist.name, latest);
 
       console.log(`[YENİ] ${artist.name}: ${latest.name} (${latest.releaseDate}) -> paylaşılıyor...`);
+      let sent = false;
       if (DRY_RUN) {
         console.log(`  [DRY] paylaşılacak metin:\n${text.split('\n').map((l) => `    ${l}`).join('\n')}\n  [DRY] kapak: ${latest.imageUrl}`);
-      } else {
+      } else if (!xBlocked()) {
         try {
           const tiktokParams = {
             kind: 'release',
@@ -321,6 +327,7 @@ async function main() {
             console.error(`  Buffer hatası: ${result.message}`);
           } else {
             console.log(`  Paylaşıldı (post id: ${result.post.id})`);
+            sent = true;
             await saveState({ ...oldState, ...newState }); // calisma ortasinda cokerse ayni yeni cikti tekrar paylasilmasin
             await appendToWeeklyLog({
               artistName: artist.name,
@@ -334,6 +341,11 @@ async function main() {
         } catch (err) {
           console.error(`  Buffer hatası: ${err.message}`);
         }
+      }
+      // Buffer limiti yuzunden gitmediyse gorulmus sayma: sonraki turda tekrar denenir.
+      if (!DRY_RUN && !sent && xBlocked()) {
+        newState[artist.id] = old;
+        console.log('  Buffer limiti dolu; sonraki turda tekrar denenecek.');
       }
     } else {
       console.log(`- ${artist.name}: değişiklik yok (son: ${latest.name}, ${latest.releaseDate})`);
@@ -369,7 +381,8 @@ async function main() {
     console.log(`\nYıl dönümü adayı: ${annCandidates.length}; bugün kalan hak: ${slots}/${ANNIV_DAILY_MAX}.`);
     let posted = 0;
     for (const c of annCandidates) {
-      if (posted >= slots) {
+      // Basarisizlikta siradaki tum adaylari denemez (1 Ocak'ta yuzlerce video uretilmisti).
+      if (posted >= slots || annFailures >= 2 || xBlocked()) {
         console.log(`  (sıra dışı kaldı) ${c.artist.name} - ${c.release.name} (${c.yearsAgo} yıl)`);
         continue;
       }

@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { fileURLToPath } from 'node:url';
+import { xDirectEnabled, publishX } from './xDirect.js';
 
 const { BUFFER_API_KEY, BUFFER_CHANNEL_ID } = process.env;
 
@@ -19,7 +20,21 @@ export function getPublishSchedule() {
 }
 const modeInput = () => (scheduledAt ? `mode: customScheduled dueAt: "${scheduledAt}"` : 'mode: shareNow');
 
+// Buffer API limiti dolunca bu calistirmada yeni istek gonderilmez.
+let rateLimited = false;
+export const bufferRateLimited = () => rateLimited;
+
+// X dogrudan mi gidecek? Zamanlanmis ve "yapay zeka" etiketli gonderiler Buffer'da kalir.
+export const postsXDirectly = ({ aiGenerated = false } = {}) => !scheduledAt && !aiGenerated && xDirectEnabled();
+const directIds = new Set();
+async function direct(items) {
+  const result = await publishX(items);
+  directIds.add(result.post.id);
+  return result;
+}
+
 async function graphql(query, variables = {}) {
+  if (rateLimited) throw new Error('Buffer API limiti dolu; bu calistirmada yeni istek gonderilmiyor.');
   const res = await fetch('https://api.buffer.com', {
     method: 'POST',
     headers: {
@@ -31,12 +46,14 @@ async function graphql(query, variables = {}) {
 
   const json = await res.json();
   if (json.errors) {
+    if (json.errors.some((e) => e.extensions?.code === 'RATE_LIMIT_EXCEEDED')) rateLimited = true;
     throw new Error(`GraphQL hata: ${JSON.stringify(json.errors, null, 2)}`);
   }
   return json.data;
 }
 
 export async function publishPost(text, imageUrl, videoUrl) {
+  if (postsXDirectly()) return direct([{ text, imageUrl, videoUrl }]);
   const data = await graphql(
     `
       mutation CreatePost($text: String!, $channelId: ChannelId!, $assets: [AssetInput!]) {
@@ -158,6 +175,7 @@ export async function publishTikTokVideo(channelId, { text, videoUrl, aiGenerate
 // items: [{ text, imageUrl? }, ...] - ilk eleman kok (root) tweet, digerleri sirayla yanit olarak zincirlenir
 // opts.aiGenerated: true ise X'te "yapay zeka ile uretildi" etiketi (metadata.twitter.isAiGenerated); yalnizca true iken gonderilir.
 export async function publishThread(items, { aiGenerated = false } = {}) {
+  if (postsXDirectly({ aiGenerated })) return direct(items);
   const toAssets = (imageUrl, videoUrl) =>
     videoUrl ? [{ video: { url: videoUrl } }] : imageUrl ? [{ image: { url: imageUrl } }] : [];
 
@@ -216,19 +234,21 @@ export async function getPostStatus(id) {
   return data.post;
 }
 
-// "sending" bitene kadar bekler; sonuc belirsiz kalirsa (zaman asimi) son durumu doner.
-export async function waitForPost(id, { timeoutMs = 150_000, intervalMs = 6_000 } = {}) {
-  const deadline = Date.now() + timeoutMs;
+// Gonderi "sending" durumundan cikana kadar en fazla UC kez sorar (her sorgu Buffer kotasindan yer; eskiden 25'e kadar cikiyordu).
+// Dogrudan X gonderisi ve zamanlanmis gonderi icin hic sormaz.
+export async function waitForPost(id, { delaysMs = [30_000, 45_000, 75_000] } = {}) {
+  if (directIds.has(id)) return { id, status: 'sent' };
+  if (scheduledAt) return { id, status: 'scheduled' };
   let last = null;
-  while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, intervalMs));
+  for (const ms of delaysMs) {
+    if (rateLimited) break;
+    await new Promise((r) => setTimeout(r, ms));
     try {
       last = await getPostStatus(id);
     } catch {
       continue;
     }
-    if (scheduledAt && last?.status === 'scheduled') return last; // zamanlanmis gonderi hedef saatte gidecek; beklemeyiz
-    if (last && last.status !== 'sending' && last.status !== 'scheduled' && last.status !== 'queued') return last;
+    if (last && !['sending', 'scheduled', 'queued'].includes(last.status)) return last;
   }
   return last;
 }

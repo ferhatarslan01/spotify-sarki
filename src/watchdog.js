@@ -10,6 +10,7 @@ import { loadReleaseLog, recentReleases, MIN_RELEASES } from './newReleasesClips
 import { fetchDailyChart } from './dailyChart.js';
 import { fetchWeeklyChart } from './weeklyChart.js';
 import { countRecentPosts } from './bufferPost.js';
+import { xDirectEnabled } from './xDirect.js';
 import { tiktokEnabled } from './tiktok.js';
 import { trtDate, trtWeekday } from './slots.js';
 import { canvasHealth, ghWarning } from './canvasHealth.js';
@@ -57,7 +58,7 @@ async function main() {
   // 1) Genel nabız: kanallarda son saatlerde hiç gönderi yoksa bir şey bozuk
   try {
     const x = await countRecentPosts(process.env.BUFFER_CHANNEL_ID, 30);
-    if (x !== null) checks.push({ key: 'x-nabiz', ok: x > 0, detail: `X: son 30 saatte ${x} gönderi` });
+    if (x !== null && !xDirectEnabled()) checks.push({ key: 'x-nabiz', ok: x > 0, detail: `X: son 30 saatte ${x} gönderi` });
     if (tiktokEnabled()) {
       const t = await countRecentPosts(process.env.BUFFER_TIKTOK_CHANNEL_ID, 36);
       if (t !== null) checks.push({ key: 'tiktok-nabiz', ok: t > 0, detail: `TikTok: son 36 saatte ${t} gönderi` });

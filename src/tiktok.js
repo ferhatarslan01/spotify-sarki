@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { publishTikTokPhoto, countRecentPosts } from './bufferPost.js';
+import { publishTikTokPhoto, countRecentPosts, bufferRateLimited } from './bufferPost.js';
 import { ctaFor } from './cta.js';
 import { hostMedia } from './mediaHost.js';
 import { renderFeatureCard, renderListCard } from './tiktokCard.js';
@@ -27,12 +27,15 @@ let baseline = null; // bu calistirmanin basinda Buffer'daki sayi
 let sentThisRun = 0;
 
 export async function tiktokSlotAvailable(kind = '') {
-  if (!tiktokEnabled()) return false;
+  if (!tiktokEnabled() || bufferRateLimited()) return false;
   if (!(DAILY_MAX > 0)) return true;
-  const remote = await countRecentPosts(process.env.BUFFER_TIKTOK_CHANNEL_ID);
-  if (remote === null) return true;
-  if (baseline === null) baseline = remote;
-  const used = Math.max(remote, baseline + sentThisRun);
+  if (baseline === null) {
+    // calistirma basina tek sayim sorgusu (Buffer kotasi)
+    const remote = await countRecentPosts(process.env.BUFFER_TIKTOK_CHANNEL_ID);
+    if (remote === null) return !bufferRateLimited();
+    baseline = remote;
+  }
+  const used = baseline + sentThisRun;
   const limit = String(kind).startsWith('trend-') ? Math.max(1, DAILY_MAX - TREND_RESERVE) : DAILY_MAX;
   if (used >= limit) {
     console.log(`  TikTok günlük sınırı dolu (son 24 saatte ${used}/${limit}), ${kind} TikTok'a gönderilmeyecek.`);

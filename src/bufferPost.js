@@ -52,9 +52,35 @@ async function graphql(query, variables = {}) {
   return json.data;
 }
 
+// Gunluk paylasim siniri: kanal basina, Turkiye gunune gore. Sinir dolunca gonderi ATLANIR (sonraya birakilmaz):
+// cagiran taraf "gitti" sayar, boylece birikme olmaz. DAILY_POST_MAX=0 siniri kapatir. (Dogrudan X yolu sayilmaz.)
+const DAILY_POST_MAX = Number(process.env.DAILY_POST_MAX || 4);
+const SKIPPED = 'atlandi-gunluk-sinir';
+const todayCount = new Map(); // kanal -> bugunku gonderi sayisi (calistirma basina bir kez Buffer'dan okunur)
+
+async function createPost(channelId, query, variables) {
+  if (DAILY_POST_MAX > 0) {
+    if (!todayCount.has(channelId)) {
+      const midnight = Math.floor((Date.now() + 3 * 3600e3) / 86400e3) * 86400e3 - 3 * 3600e3; // TRT 00:00
+      todayCount.set(channelId, (await countRecentPosts(channelId, (Date.now() - midnight) / 3600e3)) ?? 0);
+    }
+    if (todayCount.get(channelId) >= DAILY_POST_MAX) {
+      console.log(`  Günlük sınır dolu (${DAILY_POST_MAX}): gönderi atlandı, sonraya bırakılmayacak.`);
+      return { post: { id: SKIPPED } };
+    }
+  }
+  const data = await graphql(query, variables);
+  if (!data.createPost.message) todayCount.set(channelId, (todayCount.get(channelId) ?? 0) + 1);
+  return data.createPost;
+}
+
+// Islenemeyen video gonderisi sayilmaz; yoksa gorsel yedegi sinira takilirdi.
+const uncount = (channelId) => todayCount.set(channelId, Math.max(0, (todayCount.get(channelId) ?? 0) - 1));
+
 export async function publishPost(text, imageUrl, videoUrl) {
   if (postsXDirectly()) return direct([{ text, imageUrl, videoUrl }]);
-  const data = await graphql(
+  return createPost(
+    BUFFER_CHANNEL_ID,
     `
       mutation CreatePost($text: String!, $channelId: ChannelId!, $assets: [AssetInput!]) {
         createPost(
@@ -84,13 +110,12 @@ export async function publishPost(text, imageUrl, videoUrl) {
       assets: videoUrl ? [{ video: { url: videoUrl } }] : imageUrl ? [{ image: { url: imageUrl } }] : undefined,
     }
   );
-
-  return data.createPost;
 }
 
 // TikTok foto gonderisi: 1-10 gorsel + baslik (title) + aciklama (text)
 export async function publishTikTokPhoto(channelId, { text, imageUrls, title }) {
-  const data = await graphql(
+  return createPost(
+    channelId,
     `
       mutation CreateTikTokPost(
         $text: String!
@@ -127,8 +152,6 @@ export async function publishTikTokPhoto(channelId, { text, imageUrls, title }) 
       title,
     }
   );
-
-  return data.createPost;
 }
 
 // TikTok video gonderisi: tek MP4 (herkese acik URL) + aciklama (text)
@@ -141,7 +164,8 @@ export function tikTokVideoAssets(videoUrl, coverMs = null) {
 }
 
 export async function publishTikTokVideo(channelId, { text, videoUrl, aiGenerated = false, coverMs = null }) {
-  const data = await graphql(
+  return createPost(
+    channelId,
     `
       mutation CreateTikTokVideo($text: String!, $channelId: ChannelId!, $assets: [AssetInput!], $ai: Boolean) {
         createPost(
@@ -168,8 +192,6 @@ export async function publishTikTokVideo(channelId, { text, videoUrl, aiGenerate
     `,
     { text, channelId, assets: tikTokVideoAssets(videoUrl, coverMs), ai: Boolean(aiGenerated) }
   );
-
-  return data.createPost;
 }
 
 // items: [{ text, imageUrl? }, ...] - ilk eleman kok (root) tweet, digerleri sirayla yanit olarak zincirlenir
@@ -179,7 +201,8 @@ export async function publishThread(items, { aiGenerated = false } = {}) {
   const toAssets = (imageUrl, videoUrl) =>
     videoUrl ? [{ video: { url: videoUrl } }] : imageUrl ? [{ image: { url: imageUrl } }] : [];
 
-  const data = await graphql(
+  return createPost(
+    BUFFER_CHANNEL_ID,
     `
       mutation CreateThread(
         $text: String!
@@ -221,8 +244,6 @@ export async function publishThread(items, { aiGenerated = false } = {}) {
       },
     }
   );
-
-  return data.createPost;
 }
 
 // Gonderi durumu: { status, error } (sending | sent | error ...)
@@ -237,7 +258,7 @@ export async function getPostStatus(id) {
 // Gonderi "sending" durumundan cikana kadar en fazla UC kez sorar (her sorgu Buffer kotasindan yer; eskiden 25'e kadar cikiyordu).
 // Dogrudan X gonderisi ve zamanlanmis gonderi icin hic sormaz.
 export async function waitForPost(id, { delaysMs = [30_000, 45_000, 75_000] } = {}) {
-  if (directIds.has(id)) return { id, status: 'sent' };
+  if (directIds.has(id) || id === SKIPPED) return { id, status: 'sent' };
   if (scheduledAt) return { id, status: 'scheduled' };
   let last = null;
   for (const ms of delaysMs) {
@@ -325,6 +346,7 @@ async function publishSingleWithVideo(text, imageUrl, videoUrl) {
         console.log(`  X video tweeti gönderildi (durum: ${status?.status ?? 'belirsiz'})`);
         return result;
       }
+      uncount(BUFFER_CHANNEL_ID);
       console.error(`  X video tweeti başarısız (${status?.error?.message ?? status?.status}), görsele düşülüyor.`);
     } else {
       console.error(`  X video tweeti reddedildi (${result.message}), görsele düşülüyor.`);
@@ -347,6 +369,7 @@ export async function publishThreadWithVideo(items, fallback, { aiGenerated = fa
         console.log(`  X video thread'i gönderildi (durum: ${status?.status ?? 'belirsiz'})`);
         return result;
       }
+      uncount(BUFFER_CHANNEL_ID);
       console.error(`  X video thread'i başarısız (${status?.error?.message ?? status?.status}), görsele düşülüyor.`);
     } else {
       console.error(`  X video thread'i reddedildi (${result.message}), görsele düşülüyor.`);

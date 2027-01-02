@@ -8,6 +8,7 @@ import { ctaFor } from './cta.js';
 import { makeEventVideos, hostVideo, tiktokPostPrepared } from './tiktokVideo.js';
 import { artists as trackedArtists } from './artists.js';
 import { findTrackReleaseDate } from './deezer.js';
+import { turkishEntries } from './turkish.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -76,7 +77,8 @@ async function main() {
 
   const events = [];
 
-  for (const entry of entries) {
+  // Yalnizca Turk sarkilari duyurulur (liste yabancilari da icerir).
+  for (const entry of await turkishEntries(entries)) {
     const label = trackLabel(entry);
 
     // 1) Buyuk siçrama

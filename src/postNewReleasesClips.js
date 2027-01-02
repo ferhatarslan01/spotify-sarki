@@ -8,9 +8,11 @@ import { loadReleaseLog, prepareNewReleasesVideo, newReleasesTexts } from './new
 import { renderPrepared } from './remotionRender.js';
 import { hostVideo, postVideoToTikTok } from './tiktokVideo.js';
 import { tiktokEnabled } from './tiktok.js';
-import { publishPost, waitForPost } from './bufferPost.js';
+import { publishPost, waitForPost, setPriorityPost } from './bufferPost.js';
 import { tagText, trackedByName } from './artistHandles.js';
 import { canvasReadyOrHold } from './canvasHealth.js';
+
+setPriorityPost(); // haftalik paylasim: bos saat yoksa atlanmaz
 
 const STATE_FILE = 'newReleasesClipsState.json';
 const todayTRT = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date()); // YYYY-MM-DD

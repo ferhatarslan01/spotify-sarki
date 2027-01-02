@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { fileURLToPath } from 'node:url';
 import { xDirectEnabled, publishX } from './xDirect.js';
-import { nextFreeSlot, fmtNY } from './postSlots.js';
+import { nextFreeSlot, fmtNY, LOOKAHEAD_H, PRIORITY_LOOKAHEAD_H } from './postSlots.js';
 
 const { BUFFER_API_KEY, BUFFER_CHANNEL_ID } = process.env;
 
@@ -57,6 +57,11 @@ async function graphql(query, variables = {}) {
 const SKIPPED = 'atlandi-bos-saat-yok';
 const taken = new Map(); // kanal -> dolu paylasim anlari (calistirma basina bir kez Buffer'dan okunur)
 const scheduledIds = new Set();
+let lookaheadH = LOOKAHEAD_H;
+// Haftalik paylasim betikleri basta cagirir: bu surecteki gonderiler bos saat beklese de atlanmaz.
+export function setPriorityPost() {
+  lookaheadH = PRIORITY_LOOKAHEAD_H;
+}
 
 async function takenTimes(channelId) {
   try {
@@ -87,7 +92,7 @@ async function takenTimes(channelId) {
 // Gonderiyi siradaki bos saate yazar; bos saat yoksa atlar ve "gitti" gibi doner (tekrar denenmez).
 async function createPost(channelId, query, variables) {
   if (!taken.has(channelId)) taken.set(channelId, await takenTimes(channelId));
-  const slot = nextFreeSlot(taken.get(channelId));
+  const slot = nextFreeSlot(taken.get(channelId), Date.now(), lookaheadH);
   if (slot === null) {
     console.log('  Boş paylaşım saati yok: gönderi atlandı, sonraya bırakılmayacak.');
     return { post: { id: SKIPPED } };

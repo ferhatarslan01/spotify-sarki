@@ -12,9 +12,11 @@ import { renderPrepared } from './remotionRender.js';
 import { hostVideo, postVideoToTikTok } from './tiktokVideo.js';
 import { findSongAudio } from './artistSeries.js';
 import { tiktokEnabled } from './tiktok.js';
-import { publishPost, waitForPost } from './bufferPost.js';
+import { publishPost, waitForPost, setPriorityPost } from './bufferPost.js';
 import { tagText } from './artistHandles.js';
 import { weeklyClipsTexts } from './weeklyClipsText.js';
+
+setPriorityPost(); // haftalik paylasim: bos saat yoksa atlanmaz
 
 const STATE_FILE = 'weeklyClipsState.json';
 const MIN_CLIPS = 3; // bundan az klip bulunursa video paylasilmaz (klipsiz bir liste videosu istenen sey degil)

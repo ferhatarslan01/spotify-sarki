@@ -28,8 +28,11 @@ export function slotsBetween(from, to, slots = SLOTS) {
   return out.sort((a, b) => a - b);
 }
 
-export function nextFreeSlot(taken, now = Date.now()) {
-  return slotsBetween(now + 2 * 60e3, now + LOOKAHEAD_H * 3600e3).find((t) => !taken.has(t)) ?? null;
+// Haftalik paylasimlar atlanmaz: 12 saat icinde bos saat yoksa daha ilerideki ilk bos saate yazilir.
+export const PRIORITY_LOOKAHEAD_H = 48;
+
+export function nextFreeSlot(taken, now = Date.now(), hours = LOOKAHEAD_H) {
+  return slotsBetween(now + 2 * 60e3, now + hours * 3600e3).find((t) => !taken.has(t)) ?? null;
 }
 
 export const fmtNY = (ms) => new Intl.DateTimeFormat('tr-TR', { timeZone: 'America/New_York', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(ms);

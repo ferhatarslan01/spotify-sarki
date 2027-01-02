@@ -2,11 +2,13 @@ import { postWindowOpen } from './postWindow.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fetchWeeklyChart, formatWeeklyChartPost, pickFittingTopNWeekly } from './weeklyChart.js';
 import { loadChartState, saveChartState } from './chartState.js';
-import { publishPost, publishThreadWithVideo } from './bufferPost.js';
+import { publishPost, publishThreadWithVideo, setPriorityPost } from './bufferPost.js';
 import { generateChartCollage } from './collage.js';
 import { pushFile, getRawUrl } from './gitPublish.js';
 import { makeChartVideo, makeChartThread, buildChartThreadItems, tiktokChartPostPrepared } from './tiktokVideo.js';
 import { tagText } from './artistHandles.js';
+
+setPriorityPost(); // haftalik paylasim: bos saat yoksa atlanmaz
 
 const STATE_FILE = 'weeklyChartState.json';
 

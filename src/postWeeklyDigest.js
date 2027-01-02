@@ -1,9 +1,11 @@
 import { planPost, applyPlan, trtWeekday } from './slots.js';
 import { loadWeeklyLog, clearWeeklyLog } from './weeklyLog.js';
-import { publishThread, publishThreadWithVideo } from './bufferPost.js';
+import { publishThread, publishThreadWithVideo, setPriorityPost } from './bufferPost.js';
 import { makeDigestVideo, hostVideo, tiktokDigestPostPrepared } from './tiktokVideo.js';
 import { tagText, trackedByName } from './artistHandles.js';
 import { ctaFor } from './cta.js';
+
+setPriorityPost(); // haftalik paylasim: bos saat yoksa atlanmaz
 
 async function main() {
   if (trtWeekday() !== 0) {

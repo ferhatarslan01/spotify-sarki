@@ -6,6 +6,7 @@ import { getAccessToken } from './spotify.js';
 import { fetchBackdrop } from './backdrop.js';
 import { getTrackThumbnail } from './dailyChart.js';
 import { findSongAudio } from './artistSeries.js';
+import { findTrackIdByName } from './trackLookup.js';
 import { prepWeeklyClips, WEEKLY_CLIPS, weekRangeText } from './videoPrep.js';
 
 const VERSION = /\b(remix|sped up|speed up|slowed|reverb|live|canlı|canli|instrumental|enstrümantal|acoustic|akustik|karaoke|edit|version|versiyon)\b/i;
@@ -98,7 +99,8 @@ export async function prepareNewReleasesVideo(log, { today = ymd(new Date()), ma
   }
   const found = [];
   for (const e of candidates) {
-    const trackId = token ? await trackIdOf(token, e) : null;
+    // Resmi arama kapaliysa (403) tek sarki videolarinin kullandigi arama: yoksa kayittaki arama baglantilarinin hepsi elenir
+    const trackId = (token ? await trackIdOf(token, e) : null) ?? (await findTrackIdByName(e.artistName, e.songName).catch(() => null));
     const b = await fetchBackdrop(e.artistName.split(/ & | ft\.? | feat\.? /i)[0], e.songName, trackId);
     console.log(`  ${b ? (b.kind === 'clip' ? 'klip  ' : 'Canvas') : 'kapak '}: ${e.artistName} - ${e.songName}`);
     // Kapagi bulunamayan kayit (ornegin arama baglantili, eslesmeyen) tum videoyu dusurmesin: elenir

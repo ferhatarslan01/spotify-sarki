@@ -7,12 +7,19 @@ import { generateChartCollage } from './collage.js';
 import { pushFile, getRawUrl } from './gitPublish.js';
 import { makeChartVideo, makeChartThread, buildChartThreadItems, tiktokChartPostPrepared } from './tiktokVideo.js';
 import { tagText } from './artistHandles.js';
+import { canvasStyle } from './videoStyle.js';
 
 setPriorityPost(); // haftalik paylasim: bos saat yoksa atlanmaz
 
 const STATE_FILE = 'weeklyChartState.json';
 
 async function main() {
+  // Haftalik liste yalniz Canvas'li surumle cikar (postWeeklyClips.js, Pazar). Eski sablonlu bu paylasim VIDEO_STYLE=classic ile geri gelir.
+  if (canvasStyle()) {
+    console.log('Eski şablonlu haftalık liste kapalı; Canvas\'lı liste weekly-clips işiyle paylaşılır.');
+    return;
+  }
+
   // Paylaşım penceresi (TRT): pencere dışındaysa hiçbir şey paylaşılmaz, durum dosyalarına dokunulmaz.
   if (!postWindowOpen('Haftalık liste')) return;
 

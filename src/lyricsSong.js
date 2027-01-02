@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { run, FPS, fetchBuf, hueOf, findHookStart } from './videoAudio.js';
 import { ensureLocalLyrics } from './autoLocalLyrics.js';
+import { transcribePreparedAudio } from './autoAudioLyrics.js';
 
 // Kullanicinin soz dosyalari (yalnizca bu bilgisayarda; .gitignore'da, herkese acik depoya girmez).
 // <ad>.lrc = zamanli satirlar, <ad>.audio = zamanlamanin yapildigi ses kesiti (render ayni sesi kullanir).
@@ -39,7 +40,7 @@ export function parseLrc(text, duration) {
 }
 
 // video: Buffer (dikeye kirpilir ve sureye dongulenir); audioUrl: ses (ya da audio: Buffer)
-export async function prepLyricsSong({ video, audioUrl, audio, audioStart = null, title, artist, badge, lines = [], style = 'zarif', seconds = 15 }) {
+export async function prepLyricsSong({ video, audioUrl, audio, audioStart = null, title, artist, badge, lines = [], autoLyrics = false, style = 'zarif', seconds = 15 }) {
   const dir = await mkdtemp(join(tmpdir(), 'cl-'));
   try {
     const src = join(dir, 'in.mp4');
@@ -63,13 +64,23 @@ export async function prepLyricsSong({ video, audioUrl, audio, audioStart = null
     }
     await run('ffmpeg', ['-y', '-v', 'error', '-i', aud, '-af', `atrim=start=${start}:duration=${seconds},asetpts=PTS-STARTPTS,loudnorm=I=-15:TP=-1.5:LRA=9,aformat=sample_rates=44100:channel_layouts=stereo,afade=t=in:d=0.12,afade=t=out:st=${(seconds - 0.9).toFixed(2)}:d=0.9`, '-ar', '44100', '-ac', '2', wav]);
 
+    let displayLines = lines;
+    let lyricsSource = 'provided-or-facts';
+    if (autoLyrics) {
+      const automatic = await transcribePreparedAudio(wav, seconds);
+      if (automatic) {
+        displayLines = automatic;
+        lyricsSource = 'asr';
+      } else lyricsSource = 'facts-fallback';
+    }
+
     return {
       composition: 'CanvasLyrics',
       dataKey: 'cl',
       crf: 18,
       jpegQuality: 95,
       imageFormat: 'png',
-      data: { fps: FPS, durationSeconds: seconds, title, artist, hue: await hueOf(sharp, await readFile(frame)), style, badge, lines },
+      data: { fps: FPS, durationSeconds: seconds, title, artist, hue: await hueOf(sharp, await readFile(frame)), style, badge, lines: displayLines, lyricsSource },
       assets: [
         { name: 'cl-video.mp4', buffer: await readFile(loop) },
         { name: 'cl-audio.wav', buffer: await readFile(wav) },

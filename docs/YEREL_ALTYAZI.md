@@ -31,4 +31,10 @@ Windows'ta `soz-botu.cmd` dosyasını açın ve `videolar/` klasörüne video ko
 
 ## Bulut
 
-Kodun GitHub'a gönderilmesi Python ortamını, modeli veya kişisel dosyaları GitHub Actions'a taşımaz. Bulut ortamında yerel kaynaklar ve model ayrıca sağlanmadıkça ASR çalışmaz. `.env`, `.venv/`, `sozler/`, `muzik/`, `videolar/` ve `preview/` depoya eklenmez.
+`release-check`, `chart-trends` ve `tiktok-preview` iş akışları, `setup-asr` ortak adımıyla Python ortamını ve faster-whisper'ı kurar. large-v3 ağırlıkları GitHub Actions önbelleğinde tutulur. Repo değişkeni `ASR_AUTO=0` özelliği kapatır; boş veya `1` olması etkinleştirir.
+
+Tek şarkılık CanvasLyrics videosunun ses kesiti ve ses seviyesi hazırlandıktan sonra ASR, bu yerel WAV üzerinde çalışır. Altyazı zamanları bu kesitin başına göredir; tam şarkının başlangıç saniyesini bulmaya gerek yoktur. Mevcut yerel LRC varsa öncelik ondadır ve ASR metnin üzerine yazmaz. ASR modülü hiçbir siteden müzik veya söz indirmez.
+
+Sözler ortada Lora italik yazılır. Anlamsız/boş veya düşük güvenli sonuç elenirse, Python/model eksikse ya da ASR zaman aşımına uğrarsa video mevcut bilgi yazılarıyla devam eder. Kurulum hatası yayın iş akışını durdurmaz. Otomatik kontrol yanlış sözleri tamamen engelleme garantisi vermez.
+
+Bu bağlantı tek şarkılık CanvasLyrics paylaşımları içindir. Çok şarkılı liste ve eski klasik şablonlara otomatik söz eklenmez. Kişisel dosyalar ve model Git'e eklenmez: `.env`, `.venv/`, `sozler/`, `muzik/`, `videolar/`, `preview/` dışarıda kalır.

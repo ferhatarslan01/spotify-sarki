@@ -62,6 +62,14 @@ jobs:
           done
           exit 1
 
+      - name: Setup automatic lyrics
+        if: steps.win.outputs.open == 'true'
+        continue-on-error: true
+        timeout-minutes: 15
+        uses: ./.github/actions/setup-asr
+        with:
+          enabled: ${{ vars.ASR_AUTO != '0' && '1' || '0' }}
+
       - name: Check releases
         if: steps.win.outputs.open == 'true'
         run: npm run check

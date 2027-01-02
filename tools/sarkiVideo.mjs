@@ -65,7 +65,7 @@ async function preview() {
     ? { big: `${years} YIL OLDU`, small: streams }
     : { big: streams ? streams.replace("Spotify'da ", '').toLocaleUpperCase('tr-TR') : fresh ? 'YENİ ŞARKI' : 'GÜNÜN ŞARKISI', small: streams ? "Spotify'da" : '' };
 
-  const prepared = await prepLyricsSong({ video, audio: lyrics?.audio ?? undefined, audioUrl: found?.url, title, artist, badge, audioStart: lyrics ? 0 : null, lines: lyrics?.lines ?? facts, seconds: lyrics?.seconds ?? 15 });
+  const prepared = await prepLyricsSong({ video, audio: lyrics?.audio ?? undefined, audioUrl: found?.url, title, artist, badge, audioStart: lyrics ? 0 : null, autoLyrics: !lyrics, lines: lyrics?.lines ?? facts, seconds: lyrics?.seconds ?? 15 });
   const out = await renderPrepared(prepared);
   await mkdir('preview', { recursive: true });
   await writeFile(mp4, out);

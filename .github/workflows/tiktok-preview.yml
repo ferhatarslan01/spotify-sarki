@@ -37,6 +37,13 @@ jobs:
           done
           exit 1
 
+      - name: Setup automatic lyrics
+        continue-on-error: true
+        timeout-minutes: 15
+        uses: ./.github/actions/setup-asr
+        with:
+          enabled: ${{ vars.ASR_AUTO != '0' && '1' || '0' }}
+
       - name: Render sample videos
         run: node src/tiktokPreview.js preview ${{ inputs.only != '' && format('--only {0}', inputs.only) || '' }}
         env:

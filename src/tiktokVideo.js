@@ -355,6 +355,7 @@ export async function prepCanvasEventVideo(params) {
   const prepared = await prepLyricsSong({
     video: background,
     audioStart: lyrics ? 0 : null,
+    autoLyrics: !lyrics,
     audio: lyrics?.audio ?? undefined,
     audioUrl: preview.url,
     title,

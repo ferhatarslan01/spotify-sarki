@@ -1,0 +1,32 @@
+name: ASR setup self-test
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-asr
+      - name: Verify model with silent audio
+        shell: bash
+        run: |
+          .venv/bin/python - <<'PY'
+          import json, wave
+          from pathlib import Path
+          import subprocess
+          path=Path('preview/asr-selftest')
+          path.mkdir(parents=True,exist_ok=True)
+          audio=path/'silence.wav'
+          with wave.open(str(audio),'wb') as wav:
+              wav.setnchannels(1)
+              wav.setsampwidth(2)
+              wav.setframerate(16000)
+              wav.writeframes(bytes(16000*2*3))
+          subprocess.run(['.venv/bin/python','tools/transcribePreparedAudio.py',str(audio),str(path/'result.json')],check=True)
+          result=json.loads((path/'result.json').read_text())
+          assert result['blocked'] and not result['lines'], 'Silence must not produce subtitles'
+          print('Model loaded and silence rejected. No music downloaded, no post published.')
+          PY

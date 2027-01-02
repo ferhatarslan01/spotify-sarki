@@ -14,6 +14,7 @@ import { xDirectEnabled } from './xDirect.js';
 import { tiktokEnabled } from './tiktok.js';
 import { trtDate, trtWeekday } from './slots.js';
 import { canvasHealth, ghWarning } from './canvasHealth.js';
+import { canvasStyle } from './videoStyle.js';
 
 const STATE = new URL('../data/watchdogState.json', import.meta.url);
 const GRACE_H = Number(process.env.HEALTH_GRACE_H || 8);
@@ -91,7 +92,7 @@ async function main() {
 
   // 4) Düello: 18:00'dan sonra bugünün listesiyle düello yoksa
   try {
-    if (hour >= 18) {
+    if (hour >= 18 && !canvasStyle()) {
       const { date } = await fetchDailyChart();
       const st = await loadChartState('duelState.json');
       checks.push({ key: 'duello', ok: st.lastPostedDate === date, detail: `Düello (liste ${date}): son paylaşım ${st.lastPostedDate ?? '-'}`, workflow: 'duel.yml' });

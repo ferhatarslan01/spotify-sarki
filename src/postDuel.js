@@ -8,6 +8,7 @@ import { publishThreadWithVideo } from './bufferPost.js';
 import { makeDuelVideo, hostVideo, postVideoToTikTok } from './tiktokVideo.js';
 import { tagText } from './artistHandles.js';
 import { ctaFor } from './cta.js';
+import { canvasStyle } from './videoStyle.js';
 
 const STATE_FILE = 'duelState.json';
 const KEEP_KEYS = 14; // son 14 duello cifti tekrar secilmez
@@ -15,6 +16,12 @@ const KEEP_KEYS = 14; // son 14 duello cifti tekrar secilmez
 const names = (e) => e.artists.map((a) => a.name).join(' & ');
 
 async function main() {
+  // Eski sablonlu duello kapali (VIDEO_STYLE=classic eski davranisi acar).
+  if (canvasStyle()) {
+    console.log('Eski şablonlu düello kapalı.');
+    return;
+  }
+
   const { date, entries } = await fetchDailyChart();
   if (!date || entries.length === 0) {
     console.error('Chart verisi alinamadi, cikiliyor.');

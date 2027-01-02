@@ -4,6 +4,7 @@ import { publishThread, publishThreadWithVideo, setPriorityPost } from './buffer
 import { makeDigestVideo, hostVideo, tiktokDigestPostPrepared } from './tiktokVideo.js';
 import { tagText, trackedByName } from './artistHandles.js';
 import { ctaFor } from './cta.js';
+import { canvasStyle } from './videoStyle.js';
 
 setPriorityPost(); // haftalik paylasim: bos saat yoksa atlanmaz
 
@@ -12,6 +13,13 @@ async function main() {
     console.log('Bugün Pazar değil, haftalık özet atlanıyor.');
     return;
   }
+  // Eski sablonlu haftalik ozet kapali (VIDEO_STYLE=classic eski davranisi acar).
+  if (canvasStyle()) {
+    await clearWeeklyLog(); // yayin kaydi eskisi gibi Pazar sifirlanir
+    console.log('Eski şablonlu haftalık özet kapalı.');
+    return;
+  }
+
   // GitHub cron'u gecikebildiğinden iş gün içinde erken çalışır; thread Pazar 22:00 TRT'ye Buffer'da zamanlanır.
   const plan = planPost({ hour: 22, label: 'Haftalık özet' });
   applyPlan(plan, 'Haftalık özet');

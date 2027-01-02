@@ -7,10 +7,17 @@ import { generateChartCollage } from './collage.js';
 import { pushFile, getRawUrl } from './gitPublish.js';
 import { makeChartVideo, makeChartThread, buildChartThreadItems, tiktokChartPostPrepared } from './tiktokVideo.js';
 import { tagText } from './artistHandles.js';
+import { canvasStyle } from './videoStyle.js';
 
 const STATE_FILE = 'globalChartState.json';
 
 async function main() {
+  // Eski sablonlu dunya listesi kapali (VIDEO_STYLE=classic eski davranisi acar).
+  if (canvasStyle()) {
+    console.log('Eski şablonlu dünya listesi kapalı.');
+    return;
+  }
+
   // Paylaşım penceresi (TRT): pencere dışındaysa hiçbir şey paylaşılmaz, durum dosyalarına dokunulmaz.
   if (!postWindowOpen('Dünya listesi')) return;
 
